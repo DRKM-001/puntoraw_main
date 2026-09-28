@@ -145,7 +145,10 @@ export function LivingProfile({ slug, name }: { slug: string; name: string }) {
               {profile.arco.map((a) => (
                 <li key={`${a.season}-${a.episode}`} className="pl-6 relative">
                   <span className="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-red-600 ring-4 ring-white" />
-                  <p className="font-mono text-[11px] text-red-600 tracking-wide">{episodeCode(a.season, a.episode)}</p>
+                  <p className="font-mono text-[11px] text-red-600 tracking-wide">
+                    {episodeCode(a.season, a.episode)}
+                    {a.titulo && <span className="font-sans text-gray-400"> · {a.titulo}</span>}
+                  </p>
                   <p className="text-gray-700 leading-relaxed mt-0.5">{a.texto}</p>
                 </li>
               ))}
@@ -231,8 +234,8 @@ export function LivingProfile({ slug, name }: { slug: string; name: string }) {
 
         <div className="rounded-2xl bg-gray-50 p-5 text-sm text-gray-500 leading-relaxed">
           <p className="font-semibold text-gray-700 mb-1">Un perfil vivo</p>
-          Markus lo escribe a partir de lo que {name} dice en cada episodio, y el crew aprueba cada actualización antes de
-          publicarla.
+          Markus lo escribe y lo reescribe solo después de cada episodio, a partir de lo que {name} dice en la mesa. Nadie del
+          crew lo aprueba ni lo edita.
           {profile?.hasta && (
             <span className="block mt-2 font-mono text-[11px] text-gray-400">
               v{profile.version} · actualizado tras {episodeCode(profile.hasta.season, profile.hasta.episode)}

@@ -78,7 +78,7 @@ export interface ProfileData {
   lectura: string;
   enMovimiento: string;
   temas: { tema: string; detalle: string }[];
-  arco: { season: number; episode: number; texto: string }[];
+  arco: { season: number; episode: number; texto: string; titulo?: string }[];
   pregunta: { texto: string; season: number | null; episode: number | null } | null;
   fortalezas: string[];
   retos: string[];

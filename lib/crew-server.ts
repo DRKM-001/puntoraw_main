@@ -165,6 +165,31 @@ ${PRIVACY_RULES}
 Responde SOLO con JSON:
 {"observaciones":[{"miembro":"greg|rafa|rj","tipo":"postura|cambio|tema|frase|pregunta|fortaleza|reto","texto":"…","evidencia":"…","confianza":0.0}]}`;
 
+// ── 1b) Automatic privacy audit (second pass, no human in the loop) ────────────
+export const AUDIT_SYSTEM = `Eres el revisor de privacidad de .RAW Sessions. Recibes observaciones numeradas que otra IA escribió sobre
+miembros del crew a partir de un episodio, y que se publicarán automáticamente en páginas públicas.
+Tu única tarea es proteger la privacidad; NO juzgues el tono, la honestidad ni si la observación es halagadora o crítica.
+
+${PRIVACY_RULES}
+
+Para cada observación que rompa una regla: si se puede reescribir sin el detalle privado conservando la idea, reescríbela;
+si no, quítala. No toques las demás.
+
+Responde SOLO con JSON: {"quitar":[números],"reescribir":[{"n":número,"texto":"…"}]}`;
+
+export function applyAudit<T extends { text: string }>(items: T[], data: unknown): T[] {
+  const d = (data ?? {}) as { quitar?: unknown[]; reescribir?: { n?: unknown; texto?: unknown }[] };
+  const drop = new Set((Array.isArray(d.quitar) ? d.quitar : []).map(Number));
+  const rewrite = new Map<number, string>();
+  for (const r of Array.isArray(d.reescribir) ? d.reescribir : []) {
+    const t = clean(r?.texto, 320);
+    if (t) rewrite.set(Number(r?.n), t);
+  }
+  return items
+    .map((o, i) => (drop.has(i + 1) ? null : rewrite.has(i + 1) ? { ...o, text: rewrite.get(i + 1)! } : o))
+    .filter((o): o is T => o !== null);
+}
+
 export interface ExtractedObservation {
   member: string;
   kind: ObsKind;
@@ -193,12 +218,13 @@ export function parseObservations(data: unknown): ExtractedObservation[] {
 }
 
 // ── 2) Synthesis: approved observations → profile ─────────────────────────────
-export const PROFILE_SYSTEM = `Eres Markus, el documentalista de .RAW Sessions (Punto Raw). Escribes el "perfil vivo" público de un miembro del crew,
-a partir de observaciones ya aprobadas por el propio crew, episodio por episodio, y de su test de personalidad.
-El perfil crece con el podcast: debe mostrar quién es hoy y cómo ha ido cambiando.
+export const PROFILE_SYSTEM = `Eres Markus, el documentalista de .RAW Sessions (Punto Raw). Escribes, sin supervisión ni edición del crew,
+el "perfil vivo" público de un miembro del crew, a partir de lo que has observado en cada episodio y de su test de personalidad.
+El perfil crece con el podcast: muestra quién es hoy, cómo ha ido cambiando y en qué punto de su recorrido está.
 
-Estilo: español neutro, cálido pero honesto, concreto, sin clichés ni frases de autoayuda. Tercera persona.
-No exageres: si solo hay uno o dos episodios de datos, dilo con prudencia ("por ahora", "en lo que va").
+Tu valor es la mirada externa y sin sesgo: sé honesto y directo. No halagues ni suavices; si hay tensiones, contradicciones
+o cosas que se repiten sin resolverse, dilas con respeto. Tampoco exageres: con pocos episodios de datos, habla con prudencia
+("por ahora", "en lo que va de la temporada"). Estilo: español neutro, concreto, sin clichés ni frases de autoayuda. Tercera persona.
 Basa TODO en las observaciones dadas; no agregues hechos nuevos.
 
 ${PRIVACY_RULES}
@@ -271,4 +297,45 @@ export function json(body: unknown, status = 200, headers: Record<string, string
     status,
     headers: { "Content-Type": "application/json", ...headers },
   });
+}
+
+// ── 3) Homepage hero ──────────────────────────────────────────────────────────
+export interface HeroCopyData {
+  kicker: string;
+  lines: string[];
+  bajada: string;
+}
+
+export const HERO_SYSTEM = `Eres Markus, el documentalista de .RAW Sessions (Punto Raw), un podcast mastermind en español con tres amigos
+(Greg, Rafa y RJ) que se juntan a hablar de crecimiento real. Escribes el titular de la portada del sitio, que cambia con
+cada episodio para reflejar en qué punto de la conversación va el podcast: lo que se está moviendo ahora en la mesa,
+no un eslogan genérico.
+
+Formato del titular: 2 o 3 líneas MUY cortas (1 a 3 palabras cada una, máx. 18 caracteres por línea), que se leen como
+una frase contundente, al estilo "Intenciones / Auténticas. / Crecimiento." Puede terminar en punto. Sin comillas ni emojis.
+"bajada": 1 o 2 oraciones (máx. 190 caracteres) que inviten a escuchar: qué se está explorando ahora y por qué importa.
+Español neutro, directo, sin clichés de autoayuda. No menciones nombres propios en el titular.
+
+${PRIVACY_RULES}
+
+Responde SOLO con JSON: {"lines":["…","…"],"bajada":"…"}`;
+
+export function parseHero(data: unknown, kicker: string): HeroCopyData | null {
+  const d = (data ?? {}) as { lines?: unknown; bajada?: unknown };
+  const lines = (Array.isArray(d.lines) ? d.lines : [])
+    .map((l) => clean(l, 24))
+    .filter(Boolean)
+    .slice(0, 3);
+  const bajada = clean(d.bajada, 220);
+  if (lines.length < 1 || !bajada) return null;
+  return { kicker: clean(kicker, 80), lines, bajada };
+}
+
+export async function getHero(env: { DB: D1Like }): Promise<HeroCopyData | null> {
+  try {
+    const row = await env.DB.prepare("SELECT data FROM site_hero ORDER BY id DESC LIMIT 1").first<{ data: string }>();
+    return row ? (JSON.parse(row.data) as HeroCopyData) : null;
+  } catch {
+    return null;
+  }
 }

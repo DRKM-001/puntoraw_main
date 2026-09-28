@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LivestreamSection } from "@/components/livestream-section";
 import { getAllPosts, getLatestVideo } from "@/lib/blog";
+import { HeroCopy } from "@/components/hero-copy";
 import { RecentEpisodes, type ShelfPost } from "@/components/recent-episodes";
 
 export default function Home() {
@@ -24,16 +25,7 @@ export default function Home() {
       <section className="lg:hidden">
         {/* Hero title — above the video */}
         <div className="px-4 pt-6 pb-4">
-          <p className="text-[10px] font-semibold text-red-600 uppercase tracking-widest mb-1">
-            Podcast & Livestream
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 leading-[1.15]">
-            Intenciones Auténticas. Crecimiento.
-          </h1>
-          <p className="text-sm text-gray-500 leading-relaxed mt-1">
-            Conversaciones honestas sobre lo que realmente se necesita para
-            crecer — de verdad.
-          </p>
+          <HeroCopy variant="mobile" />
         </div>
 
         {/* Video — full bleed */}
@@ -46,21 +38,7 @@ export default function Home() {
           <div className="grid grid-cols-12 gap-12 items-center">
             {/* Left: Text + CTAs */}
             <div className="col-span-5">
-              <p className="text-sm font-semibold text-red-600 uppercase tracking-widest mb-4">
-                Podcast & Livestream
-              </p>
-              <h1 className="text-5xl lg:text-6xl font-bold tracking-tight text-gray-900 leading-[1.1] mb-6">
-                Intenciones
-                <br />
-                Auténticas.
-                <br />
-                Crecimiento.
-              </h1>
-              <p className="text-lg text-gray-600 leading-relaxed mb-8 max-w-md">
-                Un podcast mastermind mensual donde cortamos el ruido y tenemos
-                conversaciones honestas sobre lo que realmente se necesita para
-                crecer — de verdad.
-              </p>
+              <HeroCopy variant="desktop" />
               <div className="flex gap-3">
                 <Link
                   href="/episodes"
@@ -69,10 +47,10 @@ export default function Home() {
                   Escuchar Episodios
                 </Link>
                 <Link
-                  href="/schedule"
+                  href="/team"
                   className="inline-flex items-center justify-center h-12 px-8 border border-gray-200 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
                 >
-                  Ver Calendario
+                  Conoce al crew
                 </Link>
               </div>
             </div>
